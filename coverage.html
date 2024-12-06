@@ -1,0 +1,565 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>app: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">encrypt-decrypt/cmd/app/main.go (0.0%)</option>
+				
+				<option value="file1">encrypt-decrypt/internal/entity/key.go (0.0%)</option>
+				
+				<option value="file2">encrypt-decrypt/internal/handler/decrypt_handler.go (0.0%)</option>
+				
+				<option value="file3">encrypt-decrypt/internal/handler/encrypt_handler.go (0.0%)</option>
+				
+				<option value="file4">encrypt-decrypt/internal/handler/key_handler.go (0.0%)</option>
+				
+				<option value="file5">encrypt-decrypt/internal/repository/key_repo.go (0.0%)</option>
+				
+				<option value="file6">encrypt-decrypt/internal/service/decrypt_service.go (0.0%)</option>
+				
+				<option value="file7">encrypt-decrypt/internal/service/encrypt_service.go (0.0%)</option>
+				
+				<option value="file8">encrypt-decrypt/internal/service/key_service.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package main
+
+import (
+        "encrypt-decrypt/internal/handler"
+        "encrypt-decrypt/internal/repository"
+        "encrypt-decrypt/internal/service"
+        "github.com/gorilla/mux"
+        "log"
+        "net/http"
+)
+
+func main() <span class="cov0" title="0">{
+
+        dbPath := "key.db"
+        keyRepo, err := repository.NewKeyRepository(dbPath)
+        if err != nil </span><span class="cov0" title="0">{
+                log.Fatalf("fail to initialize database: %v", err)
+        }</span>
+        <span class="cov0" title="0">defer keyRepo.Close()
+
+        keyService := service.NewKeyService(keyRepo)
+        keyHandler := handler.NewKeyHandler(keyService)
+
+        encryptService := service.NewEncryptService(keyRepo)
+        encryptHandler := handler.NewEncryptHandler(encryptService)
+
+        decryptService := service.NewDecryptService(keyRepo)
+        decryptHandler := handler.NewDecryptHandler(decryptService)
+
+        r := mux.NewRouter()
+        r.HandleFunc("/key", keyHandler.CreateNewKey).Methods("POST")
+        r.HandleFunc("/key", keyHandler.GetKey).Methods("GET")
+
+        r.HandleFunc("/encrypt", encryptHandler.EncryptData).Methods("POST")
+        r.HandleFunc("/decrypt", decryptHandler.DecryptData).Methods("POST")
+
+        log.Println("server listen to port 8080")
+        log.Fatal(http.ListenAndServe(":8080", r))</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package entity
+
+type (
+        Request struct {
+                Text string `json:"text"`
+        }
+
+        Response struct {
+                Key           *string `json:"key,omitempty"`
+                TextDecrypted *string `json:"text_decrypted,omitempty"`
+                TextEncrypted *string `json:"text_encrypted,omitempty"`
+        }
+)
+
+func NewKeyResponse(key *string) *Response <span class="cov0" title="0">{
+        return &amp;Response{
+                Key: key,
+        }
+}</span>
+
+func NewResponse(textDecrypted, textEncrypted *string) Response <span class="cov0" title="0">{
+        return Response{
+                TextDecrypted: textDecrypted,
+                TextEncrypted: textEncrypted,
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package handler
+
+import (
+        "encoding/json"
+        "encrypt-decrypt/internal/entity"
+        "encrypt-decrypt/internal/service"
+        "net/http"
+)
+
+type DecryptHandler struct {
+        service service.DecryptService
+}
+
+func NewDecryptHandler(service service.DecryptService) *DecryptHandler <span class="cov0" title="0">{
+        return &amp;DecryptHandler{service: service}
+}</span>
+
+func (h *DecryptHandler) DecryptData(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
+        var requestBody entity.Request
+        if err := json.NewDecoder(r.Body).Decode(&amp;requestBody); err != nil </span><span class="cov0" title="0">{
+                http.Error(w, "Invalid input", http.StatusBadRequest)
+                return
+        }</span>
+
+        <span class="cov0" title="0">result, err := h.service.Decrypt(requestBody.Text)
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+
+        <span class="cov0" title="0">w.WriteHeader(http.StatusCreated)
+        err = json.NewEncoder(w).Encode(entity.NewResponse(result, &amp;requestBody.Text))
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package handler
+
+import (
+        "encoding/json"
+        "encrypt-decrypt/internal/entity"
+        "encrypt-decrypt/internal/service"
+        "net/http"
+)
+
+type EncryptHandler struct {
+        service service.EncryptService
+}
+
+func NewEncryptHandler(service service.EncryptService) *EncryptHandler <span class="cov0" title="0">{
+        return &amp;EncryptHandler{service: service}
+}</span>
+
+func (h *EncryptHandler) EncryptData(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
+        var requestBody entity.Request
+        if err := json.NewDecoder(r.Body).Decode(&amp;requestBody); err != nil </span><span class="cov0" title="0">{
+                http.Error(w, "Invalid input", http.StatusBadRequest)
+                return
+        }</span>
+
+        <span class="cov0" title="0">result, err := h.service.Encrypt(requestBody.Text)
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+
+        <span class="cov0" title="0">w.WriteHeader(http.StatusCreated)
+        err = json.NewEncoder(w).Encode(entity.NewResponse(&amp;requestBody.Text, result))
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file4" style="display: none">package handler
+
+import (
+        "encoding/json"
+        "encrypt-decrypt/internal/entity"
+        "encrypt-decrypt/internal/service"
+        "net/http"
+)
+
+type KeyHandler struct {
+        service service.KeyService
+}
+
+func NewKeyHandler(service service.KeyService) *KeyHandler <span class="cov0" title="0">{
+        return &amp;KeyHandler{service: service}
+}</span>
+
+func (h *KeyHandler) CreateNewKey(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
+        key, err := h.service.CreateNewKey()
+
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+
+        <span class="cov0" title="0">w.WriteHeader(http.StatusCreated)
+        err = json.NewEncoder(w).Encode(entity.NewKeyResponse(key))
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+}
+
+func (h *KeyHandler) GetKey(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
+        key, err := h.service.GetKey()
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+
+        <span class="cov0" title="0">w.WriteHeader(http.StatusOK)
+        err = json.NewEncoder(w).Encode(entity.NewKeyResponse(key))
+        if err != nil </span><span class="cov0" title="0">{
+                http.Error(w, err.Error(), http.StatusInternalServerError)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package repository
+
+import (
+        "github.com/tidwall/buntdb"
+)
+
+const (
+        id = "key"
+)
+
+type (
+        KeyRepository interface {
+                Create(key string) error
+                Get() (*string, error)
+                Close()
+        }
+
+        keyRepository struct {
+                db *buntdb.DB
+        }
+)
+
+func NewKeyRepository(dbPath string) (KeyRepository, error) <span class="cov0" title="0">{
+        db, err := buntdb.Open(dbPath)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov0" title="0">return &amp;keyRepository{db: db}, nil</span>
+}
+
+func (r *keyRepository) Create(key string) error <span class="cov0" title="0">{
+        return r.db.Update(func(tx *buntdb.Tx) error </span><span class="cov0" title="0">{
+                _, _, err := tx.Set(id, key, nil)
+                return err
+        }</span>)
+}
+
+func (r *keyRepository) Get() (*string, error) <span class="cov0" title="0">{
+        var result *string
+
+        err := r.db.View(func(tx *buntdb.Tx) error </span><span class="cov0" title="0">{
+                val, err := tx.Get(id)
+                if err != nil </span><span class="cov0" title="0">{
+                        return err
+                }</span>
+                <span class="cov0" title="0">result = &amp;val
+                return nil</span>
+        })
+
+        <span class="cov0" title="0">if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">return result, nil</span>
+}
+
+func (r *keyRepository) Close() <span class="cov0" title="0">{
+        if err := r.db.Close(); err != nil </span><span class="cov0" title="0">{
+                panic(err)</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package service
+
+import (
+        "crypto/aes"
+        "crypto/cipher"
+        "encoding/base64"
+        "encoding/hex"
+        "encrypt-decrypt/internal/repository"
+)
+
+type (
+        DecryptService interface {
+                Decrypt(encryptedText string) (*string, error)
+        }
+
+        decryptService struct {
+                repo repository.KeyRepository
+        }
+)
+
+func NewDecryptService(repo repository.KeyRepository) DecryptService <span class="cov0" title="0">{
+        return &amp;decryptService{
+                repo: repo,
+        }
+}</span>
+
+func (d *decryptService) Decrypt(encryptedText string) (*string, error) <span class="cov0" title="0">{
+        // Decodifica o texto criptografado de Base64 para bytes
+        bEncryptedText, err := base64.StdEncoding.DecodeString(encryptedText)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Obtém a chave do repositório
+        <span class="cov0" title="0">key, err := d.repo.Get()
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Decodifica a chave (em formato hexadecimal) para bytes
+        <span class="cov0" title="0">bKey, err := hex.DecodeString(*key)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Cria o cifrador AES
+        <span class="cov0" title="0">c, err := aes.NewCipher(bKey)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Configura o GCM (Galois/Counter Mode)
+        <span class="cov0" title="0">gcm, err := cipher.NewGCM(c)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Divide o nonce e os dados criptografados
+        <span class="cov0" title="0">nonceSize := gcm.NonceSize()
+        if len(bEncryptedText) &lt; nonceSize </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov0" title="0">nonce, bEncryptedText := bEncryptedText[:nonceSize], bEncryptedText[nonceSize:]
+
+        // Descriptografa os dados
+        bData, err := gcm.Open(nil, nonce, bEncryptedText, nil)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Converte os dados descriptografados para string
+        <span class="cov0" title="0">data := string(bData)
+
+        return &amp;data, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package service
+
+import (
+        "crypto/aes"
+        "crypto/cipher"
+        "crypto/rand"
+        "encoding/base64"
+        "encoding/hex"
+        "encrypt-decrypt/internal/repository"
+        "io"
+)
+
+type (
+        EncryptService interface {
+                Encrypt(text string) (*string, error)
+        }
+
+        encryptService struct {
+                repo repository.KeyRepository
+        }
+)
+
+func NewEncryptService(repo repository.KeyRepository) EncryptService <span class="cov0" title="0">{
+        return &amp;encryptService{
+                repo: repo,
+        }
+}</span>
+
+func (e *encryptService) Encrypt(text string) (*string, error) <span class="cov0" title="0">{
+        // Obtém a chave do repositório
+        key, err := e.repo.Get()
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Decodifica a chave (em formato hexadecimal) para bytes
+        <span class="cov0" title="0">bKey, err := hex.DecodeString(*key)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Cria o cifrador AES
+        <span class="cov0" title="0">c, err := aes.NewCipher(bKey)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Configura o GCM (Galois/Counter Mode)
+        <span class="cov0" title="0">gcm, err := cipher.NewGCM(c)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Gera um nonce aleatório
+        <span class="cov0" title="0">bNonce := make([]byte, gcm.NonceSize())
+        if _, err = io.ReadFull(rand.Reader, bNonce); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        // Criptografa o texto diretamente (sem hexificar)
+        <span class="cov0" title="0">bData := gcm.Seal(bNonce, bNonce, []byte(text), nil)
+
+        // Codifica o resultado criptografado para Base64
+        strData := base64.StdEncoding.EncodeToString(bData)
+
+        return &amp;strData, nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package service
+
+import (
+        "crypto/hmac"
+        "crypto/rand"
+        "crypto/sha256"
+        "encoding/hex"
+        "encrypt-decrypt/internal/repository"
+)
+
+type (
+        KeyService interface {
+                CreateNewKey() (*string, error)
+                GetKey() (*string, error)
+        }
+
+        keyService struct {
+                repo repository.KeyRepository
+        }
+)
+
+func NewKeyService(repo repository.KeyRepository) KeyService <span class="cov0" title="0">{
+        return &amp;keyService{
+                repo: repo,
+        }
+}</span>
+
+func (s *keyService) CreateNewKey() (*string, error) <span class="cov0" title="0">{
+        key := make([]byte, 32) // 32 bytes para HMAC-SHA256
+        _, err := rand.Read(key)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">hmacValue := hmac.New(sha256.New, key)
+
+        hexHmacValue := hex.EncodeToString(hmacValue.Sum(nil))
+
+        err = s.repo.Create(hexHmacValue)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+
+        <span class="cov0" title="0">return &amp;hexHmacValue, nil</span>
+}
+
+func (s *keyService) GetKey() (*string, error) <span class="cov0" title="0">{
+        return s.repo.Get()
+}</span>
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
